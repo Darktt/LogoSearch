@@ -99,14 +99,14 @@ extension MainViewController
     
     func navigationController(rootViewController: UIViewController) -> UIViewController
     {
-        let viewController = UINavigationController(rootViewController: rootViewController)
+        let viewController = NavigationController(rootViewController: rootViewController)
         viewController.navigationBar.barTintColor = .black
         
         let placeHolderViewController = PlaceHolderViewController()
         let placeHolderNavigation = UINavigationController(rootViewController: placeHolderViewController)
         placeHolderNavigation.navigationBar.barTintColor = .black
                 
-        let splitViewController = UISplitViewController(style: .doubleColumn)
+        let splitViewController = SplitViewController(style: .doubleColumn)
         splitViewController.setViewController(viewController, for: .primary)
         splitViewController.setViewController(placeHolderNavigation, for: .secondary)
         splitViewController.preferredDisplayMode = .oneBesideSecondary

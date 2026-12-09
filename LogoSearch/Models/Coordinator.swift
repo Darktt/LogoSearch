@@ -16,24 +16,6 @@ class Coordinator
     let shared: Coordinator = Coordinator()
     
     fileprivate
-    lazy var navigationDelegate: NavigationDelegate = {
-        
-        NavigationDelegate(parent: self)
-    }()
-    
-    fileprivate
-    lazy var tabBarDelegate: TabBarDelegate = {
-        
-        TabBarDelegate(parent: self)
-    }()
-    
-    fileprivate
-    lazy var splitViewControllerDelegate: SplitViewControllerDelegate = {
-        
-       SplitViewControllerDelegate(parent: self)
-    }()
-    
-    fileprivate
     var currentViewController: UIViewController?
     
     // MARK: - Methods -
@@ -53,8 +35,8 @@ class Coordinator
             case .detailImage(let logoInfo, let store):
                 self.showDetailImage(with: logoInfo, store: store)
             
-            case .activity(let image):
-                self.showActivity(with: image)
+            case .activity(let image, let view):
+                self.showActivity(with: image, sourceView: view)
         }
     }
     
@@ -87,7 +69,7 @@ extension Coordinator
         }
     }
     
-    func showActivity(with image: UIImage)
+    func showActivity(with image: UIImage, sourceView: UIView?)
     {
         guard let viewController = self.currentViewController else {
             
@@ -95,6 +77,10 @@ extension Coordinator
         }
         
         let activityViewController = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+        activityViewController.popoverPresentationController.unwrapped {
+            
+            $0.sourceView = sourceView
+        }
         
         viewController.present(activityViewController, animated: true, completion: nil)
     }
@@ -208,63 +194,94 @@ extension Coordinator
     {
         case detailImage(LogoInfo, LogoSearchStore)
         
-        case activity(UIImage)
+        case activity(UIImage, UIView?)
     }
 }
 
-// MARK: - UINavigationController -
+// MARK: - Coordinator.NavigationController -
 
-extension UINavigationController
+public
+typealias NavigationController = Coordinator.NavigationController
+
+public
+extension Coordinator
 {
-    open override 
-    func viewDidLoad()
+    class NavigationController: UINavigationController
     {
-        super.viewDidLoad()
+        public override
+        init(rootViewController: UIViewController)
+        {
+            super.init(rootViewController: rootViewController)
+            
+            let coordinator = Coordinator.shared
+            coordinator.currentViewController = rootViewController
+            
+            let delegate = NavigationDelegate(parent: coordinator)
+            
+            self.delegate = delegate
+        }
         
-        let coordinator = Coordinator.shared
-        coordinator.currentViewController = self.viewControllers.first
-        
-        self.delegate = coordinator.navigationDelegate
+        required init?(coder aDecoder: NSCoder)
+        {
+            super.init(coder: aDecoder)
+        }
     }
 }
 
 // MARK: - UITabbarController -
 
-extension UITabBarController
+public
+typealias TabBarController = Coordinator.TabBarController
+
+public
+extension Coordinator
 {
-    open override 
-    func viewDidLoad()
+    class TabBarController: UITabBarController
     {
-        super.viewDidLoad()
-        
-        let viewController: UIViewController? = {
+        open override
+        func viewDidLoad()
+        {
+            super.viewDidLoad()
             
-            guard let viewController = self.selectedViewController as? UINavigationController else {
+            let viewController: UIViewController? = {
                 
-                return self.selectedViewController
-            }
+                guard let viewController = self.selectedViewController as? UINavigationController else {
+                    
+                    return self.selectedViewController
+                }
+                
+                return viewController.topViewController
+            }()
             
-            return viewController.topViewController
-        }()
-        
-        let coordinator = Coordinator.shared
-        coordinator.currentViewController = viewController
-        
-        self.delegate = coordinator.tabBarDelegate
+            let coordinator = Coordinator.shared
+            coordinator.currentViewController = viewController
+            
+            let delegate = TabBarDelegate(parent: coordinator)
+            
+            self.delegate = delegate
+        }
     }
 }
 
 // MARK: UISplitViewController
 
-extension UISplitViewController
+public
+typealias SplitViewController = Coordinator.SplitViewController
+
+public
+extension Coordinator
 {
-    open override
-    func viewDidLoad()
+    class SplitViewController: UISplitViewController
     {
-        super.viewDidLoad()
-        
-        let coordinator = Coordinator.shared
-        
-        self.delegate = coordinator.splitViewControllerDelegate
+        open override
+        func viewDidLoad()
+        {
+            super.viewDidLoad()
+            
+            let coordinator = Coordinator.shared
+            let delegate = SplitViewControllerDelegate(parent: coordinator)
+            
+            self.delegate = delegate
+        }
     }
 }

@@ -258,7 +258,7 @@ extension LogoDetailViewController
         }
         
         let coordinator = Coordinator.shared
-        coordinator.nextPage(.activity(image))
+        coordinator.nextPage(.activity(image, sender))
     }
     
     @objc
